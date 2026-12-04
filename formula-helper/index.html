@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formula Helper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* VOICE: calm, friendly, zero jargon; talks like a helpful coworker.
+   IDEA: an engineering datasheet for formulas; paste your rows, pick a job, fill blanks, get a formula bar.
+   PICTURE: the big live formula bar with the answer on your own data and a highlighted copy of your rows.
+   COLOUR and TYPE: cobalt title strip, white ground, pale blue zones; Space Grotesk + Inter, mono for formulas.
+   LAYOUT: title strip; data band; task list | blanks | result, stacking under 1000px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#4a5368,#9aa4bd);
+  --zone:light-dark(#eef2ff,#121831);--line:light-dark(#d5dcf2,#252e4d);--cobalt:light-dark(#1240e0,#5b82ff);
+  --strip:light-dark(#1240e0,#10236e);--onstrip:#ffffff;--field:light-dark(#ffffff,#0e1326);--tint:light-dark(#dfe7ff,#1a2554);
+  --fn:light-dark(#1240e0,#8aa6ff);--ref:light-dark(#0a7a4a,#4fd39a);--str:light-dark(#b0451a,#ffad7a);
+  --hi:light-dark(#ffe58a,#5a4a10);--ok:light-dark(#0a7a4a,#4fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.strip{background:var(--strip);color:var(--onstrip)}
+.strip .wrap{padding-block:22px 20px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+.strip h1{font-size:clamp(28px,4vw,40px)}
+.strip p{margin:4px 0 0;opacity:.88;max-width:60ch}
+.sepbox{display:flex;align-items:center;gap:10px;font-size:14px}
+.sepbox select{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:8px 10px;font:inherit;min-height:44px}
+.sepbox select option{color:#0b0f1a}
+.data{background:var(--zone);border-bottom:1px solid var(--line)}
+.data .wrap{padding-block:20px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 32px}
+.data h2{font-size:18px}.data h2 span{font-weight:500;color:var(--mute);font-size:15px}
+.data p{margin:4px 0 10px;font-size:15px;color:var(--mute);max-width:62ch}
+#paste{width:100%;font:14px/1.4 "JetBrains Mono",ui-monospace,Menlo,monospace;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);resize:vertical;min-height:110px;tab-size:18;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.ghost{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:44px;font-weight:500}
+.ghost:hover{border-color:var(--cobalt)}
+#samplenote{font-size:13px;color:var(--mute)}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-content:start}
+.set label{font-size:14px;font-weight:500;display:block}
+.set input[type=number],.set input[type=text]{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);min-height:44px;margin-top:4px}
+.set .wide{grid-column:1/-1}
+.set small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.chk{display:flex!important;gap:8px;align-items:center;min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--cobalt)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.chip b{font-family:"JetBrains Mono",monospace;color:var(--cobalt);margin-right:4px}
+#dstat{font-size:14px;font-weight:500}
+main .wrap{padding-block:24px 48px;display:grid;grid-template-columns:240px minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.panel h2{font-size:18px;margin-bottom:12px}
+.step{font-size:13px;color:var(--mute);font-weight:500;margin-bottom:4px}
+#q{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);min-height:44px;margin-bottom:12px}
+.grp{font-size:13px;color:var(--mute);margin:14px 0 6px;font-weight:600}
+.tasks{display:flex;flex-direction:column;gap:4px}
+.task{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:9px 12px;border-radius:8px;min-height:44px;border:1px solid transparent}
+.task b{display:block;font-weight:600;font-size:15px}
+.task span{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.task:hover{background:var(--zone)}
+.task[aria-current=true]{background:var(--zone);border-color:var(--cobalt)}
+.task:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+.fields{display:flex;flex-direction:column;gap:16px}
+.f label{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+.f input,.f select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);min-height:44px}
+.f input.ref{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.f select+input{margin-top:8px}
+.f small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.result{border:2px solid var(--cobalt);border-radius:12px;padding:20px}
+.bar{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--field);overflow:hidden}
+.bar .fx{display:grid;place-items:center;padding:0 12px;border-right:1px solid var(--line);font-style:italic;font-family:Georgia,serif;color:var(--mute);font-size:18px}
+#out{flex:1;padding:14px;font-size:clamp(16px,2vw,19px);line-height:1.45;overflow-wrap:anywhere;font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.t-fn{color:var(--fn);font-weight:600}.t-ref{color:var(--ref)}.t-str{color:var(--str)}
+.actions{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#copy{font-weight:600;background:var(--cobalt);color:#fff;border:0;border-radius:8px;padding:10px 18px;min-height:44px}
+#copy:hover{filter:brightness(1.08)}#copy:disabled{opacity:.5;cursor:default}
+#copied{color:var(--ok);font-size:14px;font-weight:500}
+#fallback{width:100%;font-family:"JetBrains Mono",monospace;font-size:14px;padding:8px;margin-top:8px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+.say{margin:16px 0 0;font-size:17px}
+.say code,.ansn code{background:var(--hi);padding:1px 5px;border-radius:4px;font-size:.88em}
+.ans{margin-top:18px;background:var(--zone);border-radius:10px;padding:14px 16px}
+.ans .big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:clamp(24px,3.4vw,34px);line-height:1.15;overflow-wrap:anywhere}
+.ansn{font-size:14px;color:var(--mute);margin-top:4px}
+.scroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--field);max-height:340px;overflow-y:auto}
+.tbl{border-collapse:collapse;font-size:13px;width:100%}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:5px 8px;white-space:nowrap;text-align:left;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.tbl thead th{background:var(--zone);position:sticky;top:0;font-weight:600}
+.tbl .L{font-family:"JetBrains Mono",monospace;color:var(--mute);font-weight:500;text-align:center}
+.tbl .rn{font-family:"JetBrains Mono",monospace;color:var(--mute);text-align:right;background:var(--zone)}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .use{background:var(--tint)}
+.tbl tr.hit td{background:var(--hi)}
+.tbl .res{font-weight:600;color:var(--cobalt);background:var(--zone)}
+.tbl tr.hit td.res{background:var(--hi)}
+.how{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}
+.how li{counter-increment:s;display:flex;gap:10px;font-size:15px}
+.how li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--cobalt);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600}
+.tip{margin-top:16px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+details{margin-top:20px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+summary{cursor:pointer;font-weight:600;min-height:24px}
+.grid{display:grid;grid-template-columns:28px repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:12px;font-size:13px;max-width:360px}
+.grid div{background:var(--field);padding:4px 6px;text-align:center;font-family:"JetBrains Mono",monospace}
+.grid .h{background:var(--zone);color:var(--mute)}.grid .on{background:var(--hi)}
+details p{font-size:15px;margin:10px 0 0}
+@media(max-width:1000px){main .wrap{grid-template-columns:220px minmax(0,1fr)}.result{grid-column:1/-1}}
+@media(max-width:760px){.data .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){main .wrap{grid-template-columns:minmax(0,1fr)}
+  .tasks{flex-direction:row;flex-wrap:wrap}.task{padding:8px 12px;border-color:var(--line)}.task span{display:none}
+  .result{grid-row:3}.set{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){#out{transition:background .4s}#out.flash{background:var(--hi)}}
+</style>
+</head>
+<body>
+<header class="strip"><div class="wrap">
+  <div>
+    <h1>Formula Helper</h1>
+    <p>Pick what you want to do, fill in the blanks, and copy the formula. Works in Excel and Google Sheets.</p>
+  </div>
+  <label class="sepbox" for="sep">Your formulas use
+    <select id="sep"><option value=",">commas  ( , )</option><option value=";">semicolons  ( ; )</option></select>
+  </label>
+</div></header>
+
+<section class="data" aria-label="Your data"><div class="wrap">
+  <div>
+    <h2>Your data <span>(optional, but it makes things easier)</span></h2>
+    <p>Copy a few rows from your sheet, header row included, and paste them here. Then you can pick columns by name, and you'll see the answer before you copy the formula.</p>
+    <textarea id="paste" rows="5" spellcheck="false" placeholder="Select some cells in your sheet, press Ctrl + C, click here and press Ctrl + V"></textarea>
+    <div class="btns">
+      <button class="ghost" id="sample" type="button">Use sample data</button>
+      <button class="ghost" id="clear" type="button">Clear</button>
+      <span id="samplenote" hidden>This is sample data. Paste your own rows to replace it.</span>
+    </div>
+  </div>
+  <div class="set">
+    <label for="start">Pasted rows start on sheet row<input id="start" type="number" min="1" value="1"></label>
+    <label for="c1">First pasted column is<input id="c1" type="text" maxlength="3" value="A" autocomplete="off"></label>
+    <label class="chk wide" for="hasH"><input id="hasH" type="checkbox" checked> The first pasted row is the header</label>
+    <label class="wide" for="last">Your data goes down to row<input id="last" type="number" min="1" placeholder="Same as what you pasted"><small>Only pasted a sample? Put the last row of your full sheet here so the formula covers all of it.</small></label>
+    <div class="wide"><div id="dstat"></div><div class="chips" id="cols"></div></div>
+  </div>
+</div></section>
+
+<main><div class="wrap">
+  <section class="panel" aria-label="Choose a task">
+    <div class="step">Step 1</div>
+    <h2>What do you want to do?</h2>
+    <input id="q" type="search" placeholder="Search, e.g. total, lookup, dates" autocomplete="off">
+    <div id="list"></div>
+  </section>
+
+  <section class="panel" aria-label="Fill in the blanks">
+    <div class="step">Step 2</div>
+    <h2 id="tname">Fill in the blanks</h2>
+    <form id="form" class="fields" autocomplete="off"></form>
+    <details>
+      <summary>What does B2:B6 mean?</summary>
+      <p>Each cell has a name: its column letter and row number, like <code>B2</code>. A colon means "everything from here to there", so <code>B2:B6</code> is the five highlighted cells. <code>B:B</code> means the whole of column B.</p>
+      <div class="grid" id="mini" aria-hidden="true"></div>
+    </details>
+  </section>
+
+  <section class="result" aria-live="polite">
+    <div class="step">Step 3</div>
+    <h2 style="font-size:18px;margin-bottom:12px">Your formula</h2>
+    <div class="bar"><div class="fx">fx</div><div id="out"></div></div>
+    <div class="actions"><button id="copy" type="button">Copy formula</button><span id="copied" hidden></span></div>
+    <input id="fallback" readonly hidden aria-label="Formula text to copy">
+    <p class="say" id="say"></p>
+    <div class="ans" id="ans" hidden>
+      <div class="step" id="anslab">Answer with your data</div>
+      <div class="big" id="ansv"></div>
+      <div class="ansn" id="ansn"></div>
+      <div class="scroll" id="tblwrap" hidden><table class="tbl" id="tbl"></table></div>
+    </div>
+    <ol class="how">
+      <li>Click the empty cell where you want the answer.</li>
+      <li>Paste with Ctrl + V (or ⌘ + V on a Mac).</li>
+      <li>Press Enter.</li>
+    </ol>
+    <div class="tip" id="tip"></div>
+  </section>
+</div></main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+let SEP = store('fh-sep') === ';' ? ';' : ',';
+
+/* ---------- helpers ---------- */
+const isNum = v => /^-?\d+(\.\d+)?$/.test(String(v).trim());
+const isRef = v => /^\$?[A-Z]{1,3}\$?\d+$/i.test(String(v).trim());
+const esc = s => String(s).replace(/"/g, '""');
+const q = v => { v = String(v).trim(); return isNum(v) || isRef(v) ? v.toUpperCase() : '"' + esc(v) + '"'; };
+const fn = (n, ...a) => n + '(' + a.join(SEP + ' ') + ')';
+const R = v => String(v).trim().toUpperCase();
+const abs = r => R(r).replace(/\$/g, '').replace(/([A-Z]{1,3})(\d+)/g, '$$$1$$$2');
+const html = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = s => '<code>' + html(s) + '</code>';
+const L2i = L => [...L.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+const i2L = i => { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+const letterOf = s => (/^\$?([A-Z]{1,3})/i.exec(String(s).trim()) || [])[1]?.toUpperCase();
+const num = s => { s = String(s ?? '').trim(); if (!s) return NaN; let p = 1; if (s.endsWith('%')) { p = 100; s = s.slice(0, -1); } s = s.replace(/[$€£¥,\s]/g, ''); if (/^\(.*\)$/.test(s)) s = '-' + s.slice(1, -1); return s === '' || isNaN(s) ? NaN : Number(s) / p; };
+const pdate = s => { s = String(s ?? '').trim(); let m;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return new Date(+m[1], m[2] - 1, +m[3]);
+  if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(s))) return new Date(m[3].length === 2 ? 2000 + +m[3] : +m[3], m[1] - 1, +m[2]);
+  if (!/[a-z]{3}/i.test(s) || !/\d/.test(s)) return null; const t = Date.parse(s); return isNaN(t) ? null : new Date(t); };
+const fmt = x => typeof x === 'number' ? (isFinite(x) ? x.toLocaleString(undefined, {maximumFractionDigits: 2}) : '#DIV/0!') : x === '' ? '(empty)' : String(x);
+const sum = a => a.reduce((s, x) => s + x, 0);
+const nums = c => c.map(x => num(x.v)).filter(isFinite);
+const low = s => String(s ?? '').trim().toLowerCase();
+
+/* ---------- conditions ---------- */
+const OPS = [['=','is'],['<>','is not'],['>','is more than'],['<','is less than'],['>=','is at least'],['<=','is at most'],['contains','contains'],['any','is not empty (has anything in it)'],['none','is empty']];
+const NOVAL = ['any', 'none'];
+const opWord = o => OPS.find(x => x[0] === o)[1].replace(/ \(.*\)$/, '');
+const valWord = v => isRef(v) ? 'the value in ' + C(R(v)) : '"' + html(v) + '"';
+const cw = v => NOVAL.includes(v.op) ? opWord(v.op) : opWord(v.op) + ' ' + valWord(v.v);
+const crit = (op, v) => {
+  if (op === 'any') return '"<>"';
+  if (op === 'none') return '""';
+  v = String(v).trim();
+  if (isRef(v)) return op === 'contains' ? '"*"&' + R(v) + '&"*"' : op === '=' ? R(v) : '"' + op + '"&' + R(v);
+  if (op === 'contains') return '"*' + esc(v) + '*"';
+  if (op === '=') return isNum(v) ? v : '"' + esc(v) + '"';
+  return '"' + op + esc(v) + '"';
+};
+const cond = (cell, op, v) => op === 'any' ? R(cell) + '<>""' : op === 'none' ? R(cell) + '=""' : op === 'contains' ? fn('ISNUMBER', fn('SEARCH', q(v), R(cell))) : R(cell) + op + q(v);
+const test = (x, op, c) => {
+  x = String(x ?? ''); c = String(c ?? '');
+  if (op === 'any') return x.trim() !== ''; if (op === 'none') return x.trim() === '';
+  if (op === 'contains') return low(x).includes(low(c));
+  const nx = num(x), nc = num(c), both = isFinite(nx) && isFinite(nc);
+  if (op === '=') return both ? nx === nc : low(x) === low(c);
+  if (op === '<>') return !(both ? nx === nc : low(x) === low(c));
+  if (!both) return false;
+  return op === '>' ? nx > nc : op === '<' ? nx < nc : op === '>=' ? nx >= nc : nx <= nc;
+};
+
+/* ---------- pasted data ---------- */
+const SAMPLE = 'Date\tDue\tCustomer\tRegion\tStatus\tAmount\n2026-11-03\t2026-12-03\tRivera Bakery\tNorth\tPaid\t1250\n2026-11-05\t2026-12-05\tOkafor Supplies\tSouth\tUnpaid\t430\n2026-11-08\t2026-11-22\tLindqvist Design\tNorth\tPaid\t980\n2026-11-12\t2026-12-12\tHaddad Motors\tEast\tOverdue\t2100\n2026-11-15\t2026-12-15\tNguyen Florist\tSouth\tPaid\t315\n2026-11-19\t2026-12-03\tRivera Bakery\tNorth\tUnpaid\t760\n2026-11-22\t2026-12-22\tPatel Dental\tWest\tPaid\t1890\n2026-11-28\t2026-12-28\tOkafor Supplies\tSouth\tPaid\t540';
+let DS = {txt: SAMPLE, start: 1, hasH: true, c1: 'A', last: ''};
+try { const s = JSON.parse(store('fh-data') || 'null'); if (s) DS = Object.assign(DS, s); } catch (e) {}
+let D = null;
+
+const splitCSV = l => { const out = []; let cur = '', qd = false;
+  for (let i = 0; i < l.length; i++) { const ch = l[i];
+    if (qd) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') qd = false; else cur += ch; }
+    else if (ch === '"') qd = true; else if (ch === ',') { out.push(cur); cur = ''; } else cur += ch; }
+  out.push(cur); return out; };
+
+function parse() {
+  const lines = DS.txt.replace(/\r/g, '').split('\n'); while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  D = null; if (!lines.length) return;
+  const tab = lines[0].includes('\t');
+  const rows = lines.map(l => tab ? l.split('\t') : splitCSV(l));
+  const width = Math.max(...rows.map(r => r.length));
+  const hdr = DS.hasH ? rows[0] : null, body = DS.hasH ? rows.slice(1) : rows;
+  if (!body.length) return;
+  const start = Math.max(1, parseInt(DS.start) || 1), first = start + (DS.hasH ? 1 : 0), pasteLast = first + body.length - 1;
+  const lastIn = parseInt(DS.last), last = lastIn >= first ? lastIn : pasteLast;
+  const c1 = /^[A-Z]{1,3}$/i.test(DS.c1 || '') ? L2i(DS.c1) : 0;
+  const cols = [];
+  for (let j = 0; j < width; j++) {
+    const L = i2L(c1 + j), vals = body.map(r => (r[j] ?? '').trim()), ne = vals.filter(Boolean);
+    const type = !ne.length ? 'text' : ne.filter(x => isFinite(num(x))).length >= ne.length * .6 ? 'num' : ne.filter(x => /[-\/,]/.test(x) && pdate(x)).length >= ne.length * .6 ? 'date' : 'text';
+    cols.push({L, name: (hdr && (hdr[j] || '').trim()) || 'Column ' + L, vals, type});
+  }
+  D = {cols, first, pasteLast, last, n: body.length};
+}
+const colOf = L => D && D.cols.find(c => c.L === L);
+const col = s => {
+  const m = /^\$?([A-Z]{1,3})\$?(\d*):\$?([A-Z]{1,3})\$?(\d*)$/i.exec(String(s).trim());
+  if (!m || !D || m[1].toUpperCase() !== m[3].toUpperCase()) return null;
+  const c = colOf(m[1].toUpperCase()); if (!c) return null;
+  const r1 = m[2] ? +m[2] : -Infinity, r2 = m[4] ? +m[4] : Infinity;
+  return c.vals.map((v, k) => ({row: D.first + k, v})).filter(x => x.row >= r1 && x.row <= r2);
+};
+const at = (s, off = 0) => {
+  s = String(s ?? '').trim();
+  if (!isRef(s)) return s;
+  const m = /^\$?([A-Z]{1,3})\$?(\d+)$/i.exec(s), c = colOf(m[1].toUpperCase()); if (!c) return undefined;
+  const k = +m[2] - D.first + off; return k < 0 || k >= D.n ? undefined : c.vals[k];
+};
+
+/* ---------- field kinds ---------- */
+const rng = (id, label, def, hint, w, nth) => ({k: 'rng', id, label, def, hint, w, nth});
+const cel = (id, label, def, hint, w, nth) => ({k: 'cel', id, label, def, hint, w, nth});
+const val = (id, label, def, hint, from, keep) => ({k: 'val', id, label, def, hint, from, keep});
+const txt = (id, label, def, hint) => ({k: 'txt', id, label, def, hint});
+const sel = (id, label, opts, def) => ({k: 'sel', id, label, opts, def: def ?? opts[0][0]});
+const opF = def => sel('op', 'Condition', OPS.map(o => [o[0], o[1]]), def);
+const mean = a => a.length ? sum(a) / a.length : NaN;
+const rnd = (x, d, k) => { const f = 10 ** d, s = Math.sign(x), a = Math.abs(x) * f; return s * (k === 'ROUNDUP' ? Math.ceil(a - 1e-9) : k === 'ROUNDDOWN' ? Math.floor(a + 1e-9) : Math.round(a)) / f; };
+const pctf = x => isFinite(x) ? (Math.round(x * 10000) / 10000) + '  (' + (x * 100).toFixed(1) + '%)' : '#DIV/0!';
+const condRows = v => { const cc = col(v.cr); if (!cc) return null; const c = NOVAL.includes(v.op) ? '' : at(v.v); if (c === undefined) return null; return {cc, hits: cc.filter(x => test(x.v, v.op, c))}; };
+const pick = (c, row) => c.find(y => y.row === row)?.v;
+const workdays = (s, e) => { let sg = 1; if (e < s) { [s, e] = [e, s]; sg = -1; } let n = 0; for (const d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) if (d.getDay() % 6) n++; return sg * n; };
+
+const T = [
+ {g:'Numbers', id:'sum', name:'Add up numbers', blurb:'Get a total', keys:'sum total add plus',
+  f:[rng('r','Which cells should I add up?','B2:B20','Like B2:B20, or B:B for the whole column','num')],
+  b:v=>fn('SUM',R(v.r)), s:v=>`Adds up every number in ${C(R(v.r))}.`,
+  a:v=>{const c=col(v.r); return c && {v:fmt(sum(nums(c)))};}},
+ {g:'Numbers', id:'avg', name:'Find the average', blurb:'The typical value', keys:'average mean typical',
+  f:[rng('r','Which cells?','B2:B20','Blank cells and text are skipped','num')],
+  b:v=>fn('AVERAGE',R(v.r)), s:v=>`Finds the average of the numbers in ${C(R(v.r))}.`,
+  a:v=>{const c=col(v.r); return c && {v:fmt(mean(nums(c)))};}},
+ {g:'Numbers', id:'mm', name:'Biggest or smallest', blurb:'Highest, lowest or middle value', keys:'max min largest smallest highest lowest median middle',
+  f:[sel('k','What do you want?',[['MAX','The biggest number'],['MIN','The smallest number'],['MEDIAN','The middle number']]),rng('r','Which cells?','B2:B20','','num')],
+  b:v=>fn(v.k,R(v.r)), s:v=>`Gives you ${({MAX:'the biggest',MIN:'the smallest',MEDIAN:'the middle'})[v.k]} number in ${C(R(v.r))}.`,
+  a:v=>{const c=col(v.r); if(!c) return; const a=nums(c).sort((x,y)=>x-y); if(!a.length) return {v:'0'};
+    const r=v.k==='MAX'?a[a.length-1]:v.k==='MIN'?a[0]:(a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2);
+    return {v:fmt(r), rows:v.k==='MEDIAN'?[]:c.filter(x=>num(x.v)===r).map(x=>x.row)};}},
+ {g:'Numbers', id:'cnt', name:'Count cells', blurb:'How many entries there are', keys:'count how many number of rows',
+  f:[sel('k','Count which cells?',[['COUNTA','Cells that are not empty'],['COUNT','Cells with numbers'],['COUNTBLANK','Empty cells']]),rng('r','In which cells?','A2:A20','','any')],
+  b:v=>fn(v.k,R(v.r)), s:v=>`Counts the ${({COUNTA:'cells that are not empty',COUNT:'cells holding numbers',COUNTBLANK:'empty cells'})[v.k]} in ${C(R(v.r))}.`,
+  a:v=>{const c=col(v.r); if(!c) return; const h=c.filter(x=>v.k==='COUNTA'?x.v!=='':v.k==='COUNT'?isFinite(num(x.v)):x.v===''); return {v:fmt(h.length), rows:h.map(x=>x.row)};}},
+ {g:'Numbers', id:'rnd', name:'Round a number', blurb:'Fewer decimal places', keys:'round decimals up down nearest',
+  f:[cel('c','Which number?','B2','A cell like B2, or a number','num'),sel('d','Decimal places',[['0','None (whole number)'],['1','1'],['2','2 (like money)']],'0'),sel('k','Round which way?',[['ROUND','To the nearest'],['ROUNDUP','Always up'],['ROUNDDOWN','Always down']])],
+  b:v=>fn(v.k,q(v.c),v.d), s:v=>`Rounds ${valWord(v.c)} ${({ROUND:'to the nearest',ROUNDUP:'up to',ROUNDDOWN:'down to'})[v.k]} ${v.d==='0'?'whole number':v.d+' decimal place'+(v.d==='1'?'':'s')}.`,
+  p:(v,o)=>{const x=num(at(v.c,o)); return isFinite(x)?rnd(x,+v.d,v.k).toLocaleString(undefined,{minimumFractionDigits:+v.d,maximumFractionDigits:+v.d}):undefined;}},
+ {g:'Numbers', id:'pct', name:'Percentages', blurb:'Share of a total, or % change', keys:'percent percentage growth change share ratio',
+  f:[sel('k','What do you want?',[['share','What % each number is of the total'],['chg','% change from old to new']]),cel('a','Which number? (for change: the NEW value)','B2','','num'),rng('t','Total of which cells? (share only)','B2:B20','Usually the same column','num'),cel('b','The OLD value (change only)','C2','','num',1)],
+  b:v=>v.k==='share'?'='+q(v.a)+'/'+fn('SUM',abs(v.t)):'=('+q(v.a)+'-'+q(v.b)+')/'+q(v.b),
+  s:v=>v.k==='share'?`Works out what share ${valWord(v.a)} is of the total of ${C(R(v.t))}.`:`Works out how much ${valWord(v.b)} grew (or shrank) to reach ${valWord(v.a)}.`,
+  hide:v=>v.k==='share'?['b']:['t'],
+  p:(v,o)=>{const a=num(at(v.a,o)); if(v.k==='share'){const c=col(v.t); return c&&isFinite(a)?pctf(a/sum(nums(c))):undefined;} const b=num(at(v.b,o)); return isFinite(a)&&isFinite(b)?pctf((a-b)/b):undefined;},
+  tip:'The answer shows as a decimal like 0.25. Click the % button in the toolbar to show it as 25%. The $ signs keep the total fixed when you fill the formula down.'},
+ {g:'Only some rows', id:'sumif', name:'Add up only some rows', blurb:'Total where a condition is true', keys:'sumif conditional total only where',
+  f:[rng('cr','Which cells should I check?','A2:A20','The column with the labels, like a status column','text'),opF('='),val('v','…this value','Paid','A word, a number, or a cell like E1','cr'),rng('sr','Which cells should I add up?','C2:C20','Same number of rows as the cells you check','num')],
+  b:v=>fn('SUMIF',R(v.cr),crit(v.op,v.v),R(v.sr)), s:v=>`Adds up ${C(R(v.sr))}, but only on rows where ${C(R(v.cr))} ${cw(v)}.`,
+  a:v=>{const r=condRows(v), sc=col(v.sr); if(!r||!sc) return; return {v:fmt(sum(r.hits.map(x=>num(pick(sc,x.row))).filter(isFinite))), rows:r.hits.map(x=>x.row), note:`${r.hits.length} of ${r.cc.length} rows matched (highlighted).`};}},
+ {g:'Only some rows', id:'cntif', name:'Count only some rows', blurb:'How many match a condition', keys:'countif how many match conditional',
+  f:[rng('cr','Which cells should I check?','A2:A20','','text'),opF('='),val('v','…this value','Paid','A word, a number, or a cell like E1','cr')],
+  b:v=>fn('COUNTIF',R(v.cr),crit(v.op,v.v)), s:v=>`Counts the cells in ${C(R(v.cr))} where the value ${cw(v)}.`,
+  a:v=>{const r=condRows(v); return r && {v:fmt(r.hits.length), rows:r.hits.map(x=>x.row), note:'Matching rows are highlighted.'};}},
+ {g:'Only some rows', id:'avgif', name:'Average only some rows', blurb:'Average where a condition is true', keys:'averageif conditional mean',
+  f:[rng('cr','Which cells should I check?','A2:A20','','text'),opF('='),val('v','…this value','North','','cr'),rng('sr','Which cells should I average?','C2:C20','','num')],
+  b:v=>fn('AVERAGEIF',R(v.cr),crit(v.op,v.v),R(v.sr)), s:v=>`Averages ${C(R(v.sr))}, but only on rows where ${C(R(v.cr))} ${cw(v)}.`,
+  a:v=>{const r=condRows(v), sc=col(v.sr); if(!r||!sc) return; return {v:fmt(mean(r.hits.map(x=>num(pick(sc,x.row))).filter(isFinite))), rows:r.hits.map(x=>x.row), note:`${r.hits.length} of ${r.cc.length} rows matched (highlighted).`};}},
+ {g:'Only some rows', id:'if', name:'If this, then that', blurb:'Show one thing or another', keys:'if then else condition check flag',
+  f:[cel('c','Which cell should I check?','B2','Just one cell, like B2','num'),opF('>'),val('v','…this value','1000','','c',true),txt('y','If yes, show','Over budget','Text, a number, or a cell'),txt('n','If no, show','OK')],
+  b:v=>fn('IF',cond(v.c,v.op,v.v),q(v.y),q(v.n)), s:v=>`If ${C(R(v.c))} ${cw(v)}, shows ${valWord(v.y)}. Otherwise shows ${valWord(v.n)}.`,
+  p:(v,o)=>{const x=at(v.c,o), c=NOVAL.includes(v.op)?'':at(v.v,o); if(x===undefined||c===undefined) return; return test(x,v.op,c)?at(v.y,o):at(v.n,o);},
+  tip:'Fill it down: drag the small square at the corner of the cell to copy the formula to the rows below. B2 becomes B3, B4 and so on.'},
+ {g:'Find things', id:'look', name:'Look something up', blurb:'Find a value in a table', keys:'lookup vlookup xlookup find match search price table',
+  f:[rng('w','Where should I look?','A2:A100','The column that holds the thing you are looking for','text'),val('k','What are you looking for?','E2','A cell like E2, or type the value','w'),rng('r','What should I bring back?','C2:C100','The column with the answer, same rows','num'),txt('m','If nothing is found, show','Not found'),sel('ver','Version',[['x','Newer Excel and Google Sheets'],['im','Older Excel (2019 or earlier)']])],
+  b:v=>v.ver==='x'?fn('XLOOKUP',q(v.k),R(v.w),R(v.r),q(v.m)):fn('IFERROR',fn('INDEX',R(v.r),fn('MATCH',q(v.k),R(v.w),'0')),q(v.m)),
+  s:v=>`Looks for ${valWord(v.k)} in ${C(R(v.w))} and gives back the matching value from ${C(R(v.r))}. Shows ${valWord(v.m)} if it is not there.`,
+  a:v=>{const w=col(v.w), r=col(v.r), k=at(v.k); if(!w||!r||k===undefined) return; const h=w.find(x=>low(x.v)===low(k)); return h?{v:fmt(pick(r,h.row)??''), rows:[h.row], note:`Found on row ${h.row}.`}:{v:v.m, note:'No match in the rows you pasted.'};},
+  tip:'If you get #NAME?, switch the version to "Older Excel".'},
+ {g:'Find things', id:'uniq', name:'Remove duplicates', blurb:'List each value once', keys:'unique duplicates distinct dedupe',
+  f:[rng('r','Which cells?','A2:A100','','text'),sel('k','Sort the list?',[['no','No, keep the order'],['yes','Yes, A to Z']])],
+  b:v=>v.k==='yes'?fn('SORT',fn('UNIQUE',R(v.r))):fn('UNIQUE',R(v.r)), s:v=>`Lists every value in ${C(R(v.r))} once${v.k==='yes'?', sorted A to Z':''}.`,
+  a:v=>{const c=col(v.r); if(!c) return; const seen=new Set(), u=[]; c.forEach(x=>{if(x.v&&!seen.has(low(x.v))){seen.add(low(x.v));u.push(x.v);}}); if(v.k==='yes') u.sort((a,b)=>a.localeCompare(b));
+    return {v:u.slice(0,8).join(', ')+(u.length>8?`, and ${u.length-8} more`:''), note:`${u.length} different values. They spill down into the cells below the formula.`};},
+  tip:'Put this in a cell with empty space below it. The list spills down into the cells underneath.'},
+ {g:'Text', id:'join', name:'Combine text', blurb:'Join cells into one', keys:'join combine concatenate merge full name',
+  f:[cel('a','From which cell?','A2','The first cell, like the first name','text'),cel('b','To which cell?','B2','The last cell, on the same row','text',1),sel('sp','Put between them',[[' ','A space'],[', ','A comma and space'],[' - ','A dash'],['','Nothing']])],
+  b:v=>fn('TEXTJOIN','"'+v.sp+'"','TRUE',R(v.a)+':'+R(v.b)), s:v=>`Joins the text from ${C(R(v.a))} to ${C(R(v.b))} into one, with ${({' ':'a space',', ':'a comma',' - ':'a dash','':'nothing'})[v.sp]} in between. Empty cells are skipped.`,
+  p:(v,o)=>{if(!isRef(v.a)||!isRef(v.b)) return; const row=+R(v.a).replace(/\D/g,''), i1=L2i(letterOf(v.a)), i2=L2i(letterOf(v.b)), out=[];
+    for(let i=Math.min(i1,i2);i<=Math.max(i1,i2);i++){const x=at(i2L(i)+row,o); if(x===undefined) return; if(x) out.push(x);} return out.join(v.sp);}},
+ {g:'Text', id:'clean', name:'Tidy up text', blurb:'Fix spaces and capitals', keys:'trim upper lower proper capital case spaces clean',
+  f:[cel('c','Which cell?','A2','','text'),sel('k','What should I do?',[['TRIM','Remove extra spaces'],['PROPER','Capitalize Each Word'],['UPPER','MAKE IT ALL CAPS'],['LOWER','make it all lowercase']])],
+  b:v=>fn(v.k,q(v.c)), s:v=>`${({TRIM:'Removes extra spaces from',PROPER:'Capitalizes each word in',UPPER:'Turns into capitals the text in',LOWER:'Turns into lowercase the text in'})[v.k]} ${valWord(v.c)}.`,
+  p:(v,o)=>{const x=at(v.c,o); if(x===undefined) return; return v.k==='TRIM'?x.replace(/\s+/g,' ').trim():v.k==='UPPER'?x.toUpperCase():v.k==='LOWER'?x.toLowerCase():x.toLowerCase().replace(/(^|[^a-z])([a-z])/g,(m,a,b)=>a+b.toUpperCase());}},
+ {g:'Dates', id:'days', name:'Days between dates', blurb:'Count days or workdays', keys:'days between dates difference working workdays networkdays',
+  f:[cel('a','Start date','A2','A cell holding a date','date'),cel('b','End date','B2','','date',1),sel('k','Count',[['all','Every day'],['work','Working days only (Mon–Fri)']])],
+  b:v=>v.k==='all'?fn('DAYS',q(v.b),q(v.a)):fn('NETWORKDAYS',q(v.a),q(v.b)), s:v=>`Counts the ${v.k==='all'?'days':'working days'} from ${valWord(v.a)} to ${valWord(v.b)}.`,
+  p:(v,o)=>{const s=pdate(at(v.a,o)), e=pdate(at(v.b,o)); if(!s||!e) return; return (v.k==='all'?Math.round((e-s)/864e5):workdays(s,e)).toLocaleString()+' days';}},
+ {g:'Dates', id:'today', name:"Today's date", blurb:'Always up to date', keys:'today now date time current',
+  f:[sel('k','Show',[['TODAY','Today\'s date'],['NOW','Date and time right now']])],
+  b:v=>'='+v.k+'()', s:v=>`Shows ${v.k==='TODAY'?"today's date":'the date and time right now'}. It updates on its own every time the sheet opens.`,
+  a:v=>({v:v.k==='TODAY'?new Date().toLocaleDateString():new Date().toLocaleString(), plain:true})},
+];
+
+/* ---------- state ---------- */
+let vals = {};
+try { vals = JSON.parse(store('fh-vals') || '{}') || {}; } catch (e) {}
+let cur = T.find(t => t.id === store('fh-cur')) || T.find(t => t.id === 'sumif');
+
+const uniqVals = c => { const s = new Set(), u = []; c.vals.forEach(x => { if (x && !s.has(low(x))) { s.add(low(x)); u.push(x); } }); return u; };
+function defFor(t, x) {
+  if (!D || !['rng', 'cel', 'val'].includes(x.k)) return x.def;
+  if (x.k === 'val') {
+    if (x.keep || !x.from) return x.def;
+    const c = colOf(letterOf(getVal(t, x.from))); if (!c) return x.def;
+    const u = uniqVals(c); return u.find(s => low(s) === low(x.def)) ?? u[0] ?? x.def;
+  }
+  let cands = D.cols.filter(c => !x.w || x.w === 'any' || c.type === x.w); if (!cands.length) cands = D.cols;
+  const link = t.f.find(y => y.k === 'val' && y.from === x.id && !y.keep);
+  const c = (link && cands.find(c => c.vals.some(s => low(s) === low(link.def)))) || cands[Math.min(x.nth || 0, cands.length - 1)];
+  return x.k === 'rng' ? `${c.L}${D.first}:${c.L}${D.last}` : c.L + D.first;
+}
+function getVal(t, id) { const x = t.f.find(y => y.id === id), s = vals[t.id]; return s && s[id] != null ? s[id] : defFor(t, x); }
+const getVals = t => Object.fromEntries(t.f.map(x => [x.id, getVal(t, x.id)]));
+function purge() { T.forEach(t => { const s = vals[t.id]; if (s) t.f.forEach(x => { if (['rng', 'cel', 'val'].includes(x.k)) delete s[x.id]; }); }); store('fh-vals', JSON.stringify(vals)); }
+
+/* ---------- rendering ---------- */
+const highlight = f => html(f).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)|([A-Z]+)(?=\()|(\$?[A-Z]{1,3}\$?\d*:\$?[A-Z]{1,3}\$?\d*|\$?[A-Z]{1,3}\$?\d+)/g,
+  (m, s, f2, r) => s ? '<span class="t-str">' + s + '</span>' : f2 ? '<span class="t-fn">' + f2 + '</span>' : '<span class="t-ref">' + r + '</span>');
+
+function renderData() {
+  parse();
+  $('paste').value !== DS.txt && ($('paste').value = DS.txt);
+  $('start').value = DS.start; $('c1').value = DS.c1; $('hasH').checked = DS.hasH; $('last').value = DS.last;
+  $('samplenote').hidden = DS.txt !== SAMPLE;
+  if (!D) { $('dstat').textContent = DS.txt.trim() ? 'Paste at least one row under the header.' : 'Nothing pasted yet. You can still type cell names like B2:B20 yourself.'; $('cols').innerHTML = ''; return; }
+  $('dstat').textContent = `Found ${D.cols.length} columns and ${D.n} rows (sheet rows ${D.first} to ${D.pasteLast}).`;
+  $('cols').innerHTML = D.cols.map(c => `<span class="chip"><b>${c.L}</b>${html(c.name)}</span>`).join('');
+}
+
+function renderList() {
+  const term = $('q').value.trim().toLowerCase();
+  const hits = T.filter(t => !term || (t.name + ' ' + t.blurb + ' ' + t.keys).toLowerCase().includes(term));
+  if (!hits.length) { $('list').innerHTML = '<div class="empty">Nothing matches that. Try words like total, count, find or date.</div>'; return; }
+  const groups = [...new Set(hits.map(t => t.g))];
+  $('list').innerHTML = groups.map(g => '<div class="grp">' + g + '</div><div class="tasks">' +
+    hits.filter(t => t.g === g).map(t => `<button class="task" type="button" data-id="${t.id}" aria-current="${t === cur}"><b>${html(t.name)}</b><span>${html(t.blurb)}</span></button>`).join('') + '</div>').join('');
+}
+
+function renderForm() {
+  const v = getVals(cur), hide = cur.hide ? cur.hide(v) : [];
+  $('tname').textContent = cur.name;
+  const opt = (val, label, on) => `<option value="${html(val)}"${on ? ' selected' : ''}>${html(label)}</option>`;
+  const field = x => {
+    const id = 'f-' + x.id, lab = `<label for="${id}">${html(x.label)}</label>`, hint = x.hint ? '<small>' + html(x.hint) + '</small>' : '';
+    const hidden = hide.includes(x.id) || (x.id === 'v' && NOVAL.includes(v.op)) ? ' hidden' : '';
+    const cv = String(v[x.id]);
+    if (x.k === 'sel') return `<div class="f"${hidden}>${lab}<select id="${id}" data-k="${x.id}">${x.opts.map(o => opt(o[0], o[1], o[0] === cv)).join('')}</select></div>`;
+    if (D && x.k === 'rng') {
+      const os = D.cols.map(c => [`${c.L}${D.first}:${c.L}${D.last}`, `${c.name}  (column ${c.L})`]);
+      if (!os.some(o => o[0] === R(cv))) os.push([cv, 'Typed: ' + cv]);
+      return `<div class="f"${hidden}>${lab}<select id="${id}" data-k="${x.id}">${os.map(o => opt(o[0], o[1], o[0] === R(cv) || o[0] === cv)).join('')}</select></div>`;
+    }
+    if (D && x.k === 'cel') {
+      const os = D.cols.map(c => [c.L + D.first, `${c.name}  (${c.L}${D.first}, first row)`]), other = !os.some(o => o[0] === R(cv));
+      return `<div class="f"${hidden}>${lab}<select id="${id}" data-k="${x.id}">${os.map(o => opt(o[0], o[1], o[0] === R(cv))).join('')}${opt('__o', 'Something else (type it)', other)}</select>` +
+        (other ? `<input id="${id}-o" data-k="${x.id}" class="ref" value="${html(cv)}" spellcheck="false" aria-label="${html(x.label)}" placeholder="A number, a word or a cell like E1">` : '') + '</div>';
+    }
+    let list = '';
+    if (D && x.k === 'val' && x.from) { const c = colOf(letterOf(v[x.from])); if (c) list = `<datalist id="${id}-l">${uniqVals(c).slice(0, 60).map(s => `<option value="${html(s)}"></option>`).join('')}</datalist>`; }
+    const h = D && x.k === 'val' && list ? '<small>Pick from your data or type anything.</small>' : (D && x.k !== 'txt' && x.k !== 'val') ? '' : hint;
+    return `<div class="f"${hidden}>${lab}<input id="${id}" data-k="${x.id}" class="${x.k === 'rng' || x.k === 'cel' ? 'ref' : ''}" value="${html(cv)}" spellcheck="false"${list ? ` list="${id}-l"` : ''}>${list}${h}</div>`;
+  };
+  $('form').innerHTML = cur.f.map(field).join('');
+  renderOut(false);
+}
+
+function usedLetters(v) {
+  const s = new Set();
+  cur.f.forEach(x => { if (x.k !== 'rng' && x.k !== 'cel') return; if (cur.hide && cur.hide(v).includes(x.id)) return; const m = /^\$?([A-Z]{1,3})\$?\d*(?::\$?([A-Z]{1,3}))?/i.exec(String(v[x.id]).trim()); if (m && (isRef(v[x.id]) || x.k === 'rng')) { s.add(m[1].toUpperCase()); if (m[2]) s.add(m[2].toUpperCase()); } });
+  if (cur.id === 'join' && s.size === 2) { const [a, b] = [...s].map(L2i).sort((x, y) => x - y); for (let i = a; i <= b; i++) s.add(i2L(i)); }
+  return s;
+}
+
+function renderAnswer(v) {
+  let res = null, perRow = null, base = null;
+  try {
+    if (cur.p) {
+      const bf = cur.f.find(x => x.k === 'cel' && !(cur.hide && cur.hide(v).includes(x.id)));
+      base = bf && isRef(v[bf.id]) && D ? +R(v[bf.id]).replace(/\D/g, '') : null;
+      if (base != null && base >= D.first && base <= D.pasteLast) {
+        perRow = {}; for (let row = base; row <= D.pasteLast; row++) { const r = cur.p(v, row - base); if (r !== undefined) perRow[row] = r; }
+        if (perRow[base] !== undefined) res = {v: perRow[base], note: base < D.pasteLast ? `That's for row ${base}. Fill the formula down to get the rest; the table shows what each row will get.` : ''};
+      } else { const r = cur.p(v, 0); if (r !== undefined) res = {v: r}; }
+    } else if (cur.a) res = cur.a(v) || null;
+  } catch (e) { res = null; }
+  const box = $('ans');
+  if (!res) {
+    box.hidden = !!D && false;
+    $('anslab').textContent = 'Answer with your data';
+    $('ansv').textContent = '';
+    $('ansn').innerHTML = D ? 'Pick columns from your data above to see the answer here.' : 'Paste a few rows in <b>Your data</b> at the top to see the answer here before you copy it.';
+    $('tblwrap').hidden = true; box.hidden = false; return;
+  }
+  box.hidden = false;
+  $('anslab').textContent = res.plain ? 'Right now this shows' : 'Answer with your data';
+  $('ansv').textContent = fmt(res.v);
+  let note = res.note || '';
+  if (D && D.last > D.pasteLast && !res.plain) note += ` Based on the ${D.n} rows you pasted; your full sheet goes to row ${D.last}.`;
+  $('ansn').textContent = note.trim();
+  if (!D || res.plain) { $('tblwrap').hidden = true; return; }
+  const used = usedLetters(v), hits = new Set(res.rows || []);
+  let h = '<thead><tr><th class="rn"></th>' + D.cols.map(c => `<th class="L${used.has(c.L) ? ' use' : ''}">${c.L}</th>`).join('') + (perRow ? '<th class="L res">Formula</th>' : '') + '</tr>';
+  h += '<tr><th class="rn">' + (D.first - 1 || '') + '</th>' + D.cols.map(c => `<th class="${used.has(c.L) ? 'use' : ''}">${html(c.name)}</th>`).join('') + (perRow ? '<th class="res">Result</th>' : '') + '</tr></thead><tbody>';
+  const show = Math.min(D.n, 60);
+  for (let k = 0; k < show; k++) {
+    const row = D.first + k;
+    h += `<tr class="${hits.has(row) || (perRow && row === base) ? 'hit' : ''}"><td class="rn">${row}</td>` + D.cols.map(c => `<td class="${used.has(c.L) ? 'use ' : ''}${c.type === 'num' ? 'num' : ''}">${html(c.vals[k])}</td>`).join('') +
+      (perRow ? `<td class="res">${perRow[row] === undefined ? '' : html(fmt(perRow[row]))}</td>` : '') + '</tr>';
+  }
+  $('tbl').innerHTML = h + '</tbody>';
+  $('tblwrap').hidden = false;
+}
+
+function renderOut(flash) {
+  const v = getVals(cur), hide = cur.hide ? cur.hide(v) : [];
+  const missing = cur.f.find(x => x.k !== 'sel' && String(v[x.id]).trim() === '' && !hide.includes(x.id) && !(x.id === 'v' && NOVAL.includes(v.op)));
+  let f = cur.b(v); if (f[0] !== '=') f = '=' + f;
+  if (missing) { $('out').textContent = 'Fill in "' + missing.label + '" to see your formula.'; $('say').textContent = ''; $('copy').disabled = true; $('ans').hidden = true; }
+  else { $('out').innerHTML = highlight(f); $('say').innerHTML = cur.s(v); $('copy').disabled = false; renderAnswer(v); }
+  $('out').dataset.f = missing ? '' : f;
+  $('tip').textContent = cur.tip || 'Tip: if you see an error like #VALUE!, check that the cells you named hold numbers or dates, not text.';
+  $('copied').hidden = true; $('fallback').hidden = true;
+  if (flash) { $('out').classList.add('flash'); setTimeout(() => $('out').classList.remove('flash'), 350); }
+}
+
+/* ---------- events ---------- */
+const dataChanged = () => { store('fh-data', JSON.stringify(DS)); purge(); renderData(); renderForm(); };
+$('paste').addEventListener('input', e => { DS.txt = e.target.value; dataChanged(); });
+$('start').addEventListener('change', e => { DS.start = e.target.value; dataChanged(); });
+$('c1').addEventListener('change', e => { DS.c1 = e.target.value.trim().toUpperCase() || 'A'; dataChanged(); });
+$('hasH').addEventListener('change', e => { DS.hasH = e.target.checked; dataChanged(); });
+$('last').addEventListener('change', e => { DS.last = e.target.value; dataChanged(); });
+$('sample').addEventListener('click', () => { DS = {txt: SAMPLE, start: 1, hasH: true, c1: 'A', last: ''}; dataChanged(); });
+$('clear').addEventListener('click', () => { DS.txt = ''; DS.last = ''; dataChanged(); $('paste').focus(); });
+
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('.task'); if (!b) return;
+  cur = T.find(t => t.id === b.dataset.id); store('fh-cur', cur.id); renderList(); renderForm();
+  if (window.innerWidth <= 700) $('form').scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+$('q').addEventListener('input', renderList);
+$('form').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  const isSel = e.target.tagName === 'SELECT';
+  (vals[cur.id] ||= {})[k] = isSel && e.target.value === '__o' ? '' : e.target.value;
+  if (isSel) { const fx = cur.f.find(x => x.id === k); cur.f.forEach(y => { if (y.k === 'val' && y.from === k && vals[cur.id]) delete vals[cur.id][y.id]; }); }
+  store('fh-vals', JSON.stringify(vals));
+  if (isSel) { renderForm(); const o = $('f-' + k + '-o'); if (o && e.target.value === '__o') o.focus(); else $('f-' + k)?.focus(); }
+  else renderOut(false);
+});
+$('form').addEventListener('submit', e => e.preventDefault());
+$('sep').value = SEP;
+$('sep').addEventListener('change', e => { SEP = e.target.value; store('fh-sep', SEP); renderOut(true); });
+$('copy').addEventListener('click', () => {
+  const f = $('out').dataset.f; if (!f) return;
+  const fail = () => { const i = $('fallback'); i.value = f; i.hidden = false; i.focus(); i.select(); $('copied').textContent = 'Press Ctrl + C (or ⌘ + C) to copy the selected text.'; $('copied').hidden = false; };
+  try { navigator.clipboard.writeText(f).then(() => { $('copied').textContent = 'Copied. Now paste it into a cell.'; $('copied').hidden = false; }, fail); } catch (e) { fail(); }
+});
+
+let g = ['', 'A', 'B', 'C', 'D'].map(c => `<div class="h">${c}</div>`).join('');
+for (let r = 1; r <= 7; r++) { g += `<div class="h">${r}</div>`; for (let c = 1; c <= 4; c++) { const on = c === 2 && r >= 2 && r <= 6; g += `<div class="${on ? 'on' : ''}">${on ? 'B' + r : ''}</div>`; } }
+$('mini').innerHTML = g;
+
+renderData(); renderList(); renderForm();
+}
+</script>
+</body>
+</html>
